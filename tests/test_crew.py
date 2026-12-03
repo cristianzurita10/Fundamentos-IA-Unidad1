@@ -77,6 +77,8 @@ def test_crew_real_con_respuestas_http_simuladas(cargar_modulo, monkeypatch, tmp
     modulo = cargar_modulo(SCRIPT)
     salida = modulo.ejecutar_ollama("Evaluación observable", modelo, "http://127.0.0.1:11434")
     assert informe in salida
+    assert "## Fuentes" in salida
+    assert all(nota.url in salida for nota in modulo.DOSIER)
     assert len(solicitudes) == 2
     assert all(solicitud["model"] == modelo for solicitud in solicitudes)
     assert all(

@@ -41,12 +41,15 @@ def investigar_demo() -> tuple[Nota, ...]:
     return DOSIER
 
 
+def referencias_markdown(notas: tuple[Nota, ...]) -> str:
+    return "\n".join(
+        f"{i}. [{nota.fuente}]({nota.url})" for i, nota in enumerate(notas, 1)
+    )
+
+
 def redactar_demo(tema: str, notas: tuple[Nota, ...]) -> str:
     hallazgos = "\n".join(
         f"- {nota.hallazgo} [{i}] {nota.limite}" for i, nota in enumerate(notas, 1)
-    )
-    referencias = "\n".join(
-        f"{i}. [{nota.fuente}]({nota.url})" for i, nota in enumerate(notas, 1)
     )
     return (
         f"# {tema}\n\n"
@@ -54,7 +57,7 @@ def redactar_demo(tema: str, notas: tuple[Nota, ...]) -> str:
         f"## Hallazgos\n\n{hallazgos}\n\n"
         "## Pregunta para el taller\n\n"
         "¿Qué tarea, casos de prueba y medida de desempeño usarías para este tema?\n\n"
-        f"## Fuentes\n\n{referencias}\n"
+        f"## Fuentes\n\n{referencias_markdown(notas)}\n"
     )
 
 
@@ -127,11 +130,12 @@ def ejecutar_ollama(tema: str, modelo: str, url: str) -> str:
     redactar = Task(
         agent=redactor,
         description=(
-            "Redacta un informe breve sobre «{tema}» a partir de las fichas del investigador. "
-            "Conserva los enlaces, explica los límites y plantea una pregunta para el taller. "
-            "Responde en menos de 140 palabras y comienza la respuesta con «Final Answer:»."
+            "Redacta en español un informe de hasta 70 palabras sobre «{tema}» "
+            "a partir de las fichas. Comienza con «Final Answer:» y luego escribe un "
+            "título, dos viñetas de una oración y una pregunta de taller. Explica un "
+            "límite y usa [1] y [2] para citar el dosier. El programa añade los enlaces."
         ),
-        expected_output="Informe en Markdown con título, hallazgos, pregunta y fuentes.",
+        expected_output="Título, dos viñetas breves con citas numéricas y una pregunta, en Markdown.",
         context=[investigar],
     )
     crew = Crew(
@@ -141,7 +145,8 @@ def ejecutar_ollama(tema: str, modelo: str, url: str) -> str:
         memory=False,
         tracing=False,
     )
-    return crew.kickoff(inputs={"tema": tema}).raw
+    resultado = crew.kickoff(inputs={"tema": tema}).raw.strip()
+    return f"{resultado}\n\n## Fuentes\n\n{referencias_markdown(DOSIER)}\n"
 
 
 def main() -> int:
