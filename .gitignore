@@ -1,0 +1,24 @@
+# Python, pruebas y entornos virtuales
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+.env
+
+# Archivos auxiliares de LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+/03-historia-ia/historia_ia.pdf
+
+# Resultados reproducibles de las prácticas
+/resultados/

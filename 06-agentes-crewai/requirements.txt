@@ -1,0 +1,2 @@
+# Dependencia opcional para el modo local con Ollama.
+crewai==1.15.48
