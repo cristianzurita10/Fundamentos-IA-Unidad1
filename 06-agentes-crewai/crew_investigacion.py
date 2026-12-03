@@ -4,12 +4,14 @@ import argparse
 from dataclasses import dataclass
 import os
 from pathlib import Path
+import re
 from urllib.parse import urlsplit
 
 
 MODELO = "qwen2.5:1.5b"
 URL = "http://127.0.0.1:11434"
 TEMA = "Cómo evaluar un agente inteligente"
+PREGUNTA_TALLER = "¿Qué tarea, casos de prueba y medida de desempeño usarías para este tema?"
 
 
 @dataclass(frozen=True)
@@ -56,7 +58,7 @@ def redactar_demo(tema: str, notas: tuple[Nota, ...]) -> str:
         "Modo demo. Simulación con un dosier fijo sobre evaluación de IA.\n\n"
         f"## Hallazgos\n\n{hallazgos}\n\n"
         "## Pregunta para el taller\n\n"
-        "¿Qué tarea, casos de prueba y medida de desempeño usarías para este tema?\n\n"
+        f"{PREGUNTA_TALLER}\n\n"
         f"## Fuentes\n\n{referencias_markdown(notas)}\n"
     )
 
@@ -132,10 +134,10 @@ def ejecutar_ollama(tema: str, modelo: str, url: str) -> str:
         description=(
             "Redacta en español un informe de hasta 70 palabras sobre «{tema}» "
             "a partir de las fichas. Comienza con «Final Answer:» y luego escribe un "
-            "título, dos viñetas de una oración y una pregunta de taller. Explica un "
-            "límite y usa [1] y [2] para citar el dosier. El programa añade los enlaces."
+            "título y dos viñetas de una oración. Explica un límite y usa [1] y [2] para "
+            "citar el dosier. El programa añade la pregunta del taller y los enlaces."
         ),
-        expected_output="Título, dos viñetas breves con citas numéricas y una pregunta, en Markdown.",
+        expected_output="Título y dos viñetas breves con citas numéricas, en Markdown.",
         context=[investigar],
     )
     crew = Crew(
@@ -146,7 +148,14 @@ def ejecutar_ollama(tema: str, modelo: str, url: str) -> str:
         tracing=False,
     )
     resultado = crew.kickoff(inputs={"tema": tema}).raw.strip()
-    return f"{resultado}\n\n## Fuentes\n\n{referencias_markdown(DOSIER)}\n"
+    # Si el límite de tokens corta una oración, conserva el texto hasta el último cierre.
+    cierres = list(re.finditer(r"""[.!?](?:["»”\]\)]|\*{1,2})*(?=\s|$)""", resultado))
+    if cierres:
+        resultado = resultado[:cierres[-1].end()]
+    return (
+        f"{resultado}\n\n## Pregunta para el taller\n\n{PREGUNTA_TALLER}\n\n"
+        f"## Fuentes\n\n{referencias_markdown(DOSIER)}\n"
+    )
 
 
 def main() -> int:

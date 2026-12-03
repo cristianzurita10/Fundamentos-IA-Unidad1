@@ -52,7 +52,7 @@ def test_crew_real_con_respuestas_http_simuladas(cargar_modulo, monkeypatch, tmp
         assert str(solicitud.url) == "http://127.0.0.1:11434/v1/chat/completions"
         datos = json.loads(solicitud.read())
         solicitudes.append(datos)
-        contenido = ficha if len(solicitudes) == 1 else informe
+        contenido = ficha if len(solicitudes) == 1 else f"{informe} Esta frase quedó a medio"
         return httpx.Response(
             200,
             request=solicitud,
@@ -77,6 +77,8 @@ def test_crew_real_con_respuestas_http_simuladas(cargar_modulo, monkeypatch, tmp
     modulo = cargar_modulo(SCRIPT)
     salida = modulo.ejecutar_ollama("Evaluación observable", modelo, "http://127.0.0.1:11434")
     assert informe in salida
+    assert "Esta frase quedó a medio" not in salida
+    assert "## Pregunta para el taller" in salida
     assert "## Fuentes" in salida
     assert all(nota.url in salida for nota in modulo.DOSIER)
     assert len(solicitudes) == 2
